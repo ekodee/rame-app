@@ -16,3 +16,4 @@ Sebelum menulis atau mengubah kode apa pun, **WAJIB** baca aturan dan konteks di
 
 3. **Alur Kerja (Workflows):**
    - `.agents/workflows/feature-checklist.md` — Langkah verifikasi sebelum menyelesaikan setiap task.
+   - Wajib menggunakan `import type` saat mengimpor type atau interface (`verbatimModuleSyntax: true`).
