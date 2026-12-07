@@ -2,6 +2,8 @@
 
 Setiap kali membangun atau memodifikasi fitur pada RAME., pastikan seluruh poin berikut terpenuhi sebelum melanjutkan ke tahap berikutnya:
 
+> Checklist ini adalah kriteria penyelesaian untuk setiap fitur/perubahan, bukan pelacak progres seluruh MVP. Status implementasi per fase dicatat di `log-development.md`; jangan mencentang kriteria yang belum diverifikasi.
+
 ## 1. Bahasa & Konten
 - [ ] Seluruh teks antarmuka (UI), label tombol, pesan error, dan template narasi menggunakan **Bahasa Indonesia** yang natural dan sesuai gaya bahasa tongkrongan anak muda (17–30 tahun).
 - [ ] Tidak ada fitur chat teks antar pemain di dalam aplikasi (menjaga fokus interaksi tatap muka).
