@@ -1,20 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  --color-rame-bg: #111018;
-  --color-rame-card: #1B1925;
+  --color-rame-bg: #0A090F;
+  --color-rame-card: #13111C;
   --color-rame-primary: #8B5CF6;
-  --color-rame-secondary: #A78BFA;
-  --color-rame-danger: #EF4444;
-  --color-rame-success: #22C55E;
-  --color-rame-text: #F9FAFB;
-  --color-rame-muted: #A1A1AA;
+  --color-rame-secondary: #C4B5FD;
+  --color-rame-text: #F5F3FF;
+  --color-rame-muted: #9893AD;
+  --color-rame-danger: #F43F5E;
+  --color-rame-success: #10B981;
+
+  --font-display: "Bebas Neue", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 @layer base {
   body {
+    font-family: var(--font-sans);
     background-color: var(--color-rame-bg);
     color: var(--color-rame-text);
-    font-family: system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
   }
+}
+
+/* Atmosferik & Tekstur Sinematik */
+.bg-atmospheric {
+  background-color: #0A090F;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 92, 246, 0.24), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 85% 60%, rgba(124, 58, 237, 0.10), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 15% 85%, rgba(244, 63, 94, 0.08), transparent 65%);
+}
+
+.vignette-overlay {
+  background: radial-gradient(circle at center, transparent 35%, rgba(10, 9, 15, 0.88) 100%);
+}
+
+.glass-panel {
+  background: rgba(19, 17, 28, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glow-violet {
+  box-shadow: 0 0 45px -12px rgba(139, 92, 246, 0.45);
+}
+
+.glow-crimson {
+  box-shadow: 0 0 45px -12px rgba(244, 63, 94, 0.45);
+}
+
+.selectable-text {
+  user-select: text;
+  -webkit-user-select: text;
 }
