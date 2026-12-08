@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Copy,
   Check,
@@ -13,29 +13,31 @@ import {
   ChevronRight,
   Loader2,
   MessageSquare,
-} from 'lucide-react';
-import { supabase, createSessionClient } from '../lib/supabase';
-import { useSession } from '../hooks/useSession';
-import { usePhaseTimer } from '../hooks/usePhaseTimer';
-import { getScenarioConfig } from '../games/the-impostor/roles';
-import SecretRoleCard from '../components/game/SecretRoleCard';
-import NightActionPanel from '../components/game/NightActionPanel';
-import VotingBoard from '../components/game/VotingBoard';
-import ResultScreen from '../components/game/ResultScreen';
-import type { PlayerSecret, PublicPlayer, Room } from '../core/types/game';
+} from "lucide-react";
+import { supabase, createSessionClient } from "../lib/supabase";
+import { useSession } from "../hooks/useSession";
+import { usePhaseTimer } from "../hooks/usePhaseTimer";
+import { getScenarioConfig } from "../games/the-impostor/roles";
+import SecretRoleCard from "../components/game/SecretRoleCard";
+import NightActionPanel from "../components/game/NightActionPanel";
+import VotingBoard from "../components/game/VotingBoard";
+import ResultScreen from "../components/game/ResultScreen";
+import type { PlayerSecret, PublicPlayer, Room } from "../core/types/game";
+import { Volume2, VolumeX } from "lucide-react";
+import { useNarratorVoice } from "../hooks/useNarratorVoice";
 
 const PHASE_LABELS: Record<string, string> = {
-  ROLE_REVEAL: 'Pembagian Peran',
-  NIGHT: 'Fase Malam',
-  MORNING: 'Kabar Pagi',
-  DISCUSSION: 'Diskusi Tatap Muka',
-  VOTING: 'Sesi Voting',
-  RESOLUTION: 'Hasil Voting',
-  RESULT: 'Hasil Akhir',
+  ROLE_REVEAL: "Pembagian Peran",
+  NIGHT: "Fase Malam",
+  MORNING: "Kabar Pagi",
+  DISCUSSION: "Diskusi Tatap Muka",
+  VOTING: "Sesi Voting",
+  RESOLUTION: "Hasil Voting",
+  RESULT: "Hasil Akhir",
 };
 
 export default function RoomPage() {
-  const { roomCode = '' } = useParams();
+  const { roomCode = "" } = useParams();
   const navigate = useNavigate();
   const { session, clearSession } = useSession(roomCode);
 
@@ -57,22 +59,22 @@ export default function RoomPage() {
       if (!session?.session_token) return;
       const client = createSessionClient(session.session_token);
 
-      if (status === 'FINISHED') {
+      if (status === "FINISHED") {
         const { data } = await client
-          .from('player_secrets')
-          .select('*')
-          .eq('room_id', roomId);
+          .from("player_secrets")
+          .select("*")
+          .eq("room_id", roomId);
         if (data) setAllSecrets(data as PlayerSecret[]);
-      } else if (status === 'PLAYING') {
+      } else if (status === "PLAYING") {
         const { data } = await client
-          .from('player_secrets')
-          .select('*')
-          .eq('player_id', session.player_id)
+          .from("player_secrets")
+          .select("*")
+          .eq("player_id", session.player_id)
           .maybeSingle();
         if (data && data.role_id) setMySecret(data as PlayerSecret);
       }
     },
-    [session]
+    [session],
   );
 
   useEffect(() => {
@@ -85,14 +87,14 @@ export default function RoomPage() {
 
     async function loadInitialData() {
       const { data: roomData, error: roomErr } = await supabase
-        .from('rooms')
-        .select('*')
-        .eq('room_code', cleanCode)
+        .from("rooms")
+        .select("*")
+        .eq("room_code", cleanCode)
         .maybeSingle();
 
       if (!isMounted) return;
       if (roomErr || !roomData) {
-        setError('Room tidak ditemukan atau sudah berakhir.');
+        setError("Room tidak ditemukan atau sudah berakhir.");
         setLoading(false);
         return;
       }
@@ -101,16 +103,16 @@ export default function RoomPage() {
       setRoom(typedRoom);
 
       const { data: playersData } = await supabase
-        .from('room_players')
-        .select('*')
-        .eq('room_id', typedRoom.id)
-        .order('joined_at', { ascending: true });
+        .from("room_players")
+        .select("*")
+        .eq("room_id", typedRoom.id)
+        .order("joined_at", { ascending: true });
 
       if (isMounted && playersData) {
         setPlayers(playersData as PublicPlayer[]);
       }
 
-      if (typedRoom.status !== 'LOBBY') {
+      if (typedRoom.status !== "LOBBY") {
         await fetchSecrets(typedRoom.id, typedRoom.status);
       }
 
@@ -130,29 +132,39 @@ export default function RoomPage() {
     const channel = supabase
       .channel(`room-realtime-${room.id}`)
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` },
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "rooms",
+          filter: `id=eq.${room.id}`,
+        },
         async (payload) => {
           if (payload.new) {
             const updated = payload.new as Room;
             setRoom(updated);
-            if (updated.status !== 'LOBBY') {
+            if (updated.status !== "LOBBY") {
               await fetchSecrets(updated.id, updated.status);
             }
           }
-        }
+        },
       )
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'room_players', filter: `room_id=eq.${room.id}` },
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "room_players",
+          filter: `room_id=eq.${room.id}`,
+        },
         async () => {
           const { data } = await supabase
-            .from('room_players')
-            .select('*')
-            .eq('room_id', room.id)
-            .order('joined_at', { ascending: true });
+            .from("room_players")
+            .select("*")
+            .eq("room_id", room.id)
+            .order("joined_at", { ascending: true });
           if (data) setPlayers(data as PublicPlayer[]);
-        }
+        },
       )
       .subscribe();
 
@@ -166,14 +178,17 @@ export default function RoomPage() {
     setActionLoading(true);
     setError(null);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('start-game', {
-        headers: { 'x-session-token': session.session_token },
-        body: { room_id: room.id },
-      });
+      const { data, error: fnError } = await supabase.functions.invoke(
+        "start-game",
+        {
+          headers: { "x-session-token": session.session_token },
+          body: { room_id: room.id },
+        },
+      );
       if (fnError) throw new Error(fnError.message);
       if (data?.error) throw new Error(data.error);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memulai permainan.');
+      setError(err instanceof Error ? err.message : "Gagal memulai permainan.");
     } finally {
       setActionLoading(false);
     }
@@ -184,14 +199,17 @@ export default function RoomPage() {
     setActionLoading(true);
     setError(null);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('resolve-phase', {
-        headers: { 'x-session-token': session.session_token },
-        body: { room_id: room.id },
-      });
+      const { data, error: fnError } = await supabase.functions.invoke(
+        "resolve-phase",
+        {
+          headers: { "x-session-token": session.session_token },
+          body: { room_id: room.id },
+        },
+      );
       if (fnError) throw new Error(fnError.message);
       if (data?.error) throw new Error(data.error);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal melanjutkan fase.');
+      setError(err instanceof Error ? err.message : "Gagal melanjutkan fase.");
     } finally {
       setActionLoading(false);
     }
@@ -205,7 +223,7 @@ export default function RoomPage() {
 
   function handleLeave() {
     clearSession(cleanCode);
-    navigate('/');
+    navigate("/");
   }
 
   if (loading) {
@@ -219,9 +237,11 @@ export default function RoomPage() {
   if (!room || !session) {
     return (
       <div className="min-h-screen bg-rame-bg text-rame-text flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <p className="text-sm text-rame-danger">{error ?? 'Sesi tidak valid.'}</p>
+        <p className="text-sm text-rame-danger">
+          {error ?? "Sesi tidak valid."}
+        </p>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate("/")}
           className="min-h-[44px] px-6 bg-rame-card border border-white/10 rounded-xl text-sm font-semibold cursor-pointer"
         >
           Ke Beranda
@@ -232,13 +252,29 @@ export default function RoomPage() {
 
   const scenarioConfig = getScenarioConfig(room.scenario);
   const isHost = room.host_player_id === session.player_id;
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isHost) setVoiceEnabled(true);
+  }, [isHost]);
+
+  const {
+    isSupported: ttsSupported,
+    isSpeaking,
+    speak,
+    stop,
+  } = useNarratorVoice(
+    room?.status === "PLAYING" ? room.public_narrative : null,
+    voiceEnabled,
+  );
+
   const currentPlayer = players.find((p) => p.id === session.player_id);
   const alivePlayers = players.filter((p) => p.is_alive);
 
   // ===========================================================================
   // TAMPILAN 1: LOBBY
   // ===========================================================================
-  if (room.status === 'LOBBY') {
+  if (room.status === "LOBBY") {
     const canStart = players.length >= scenarioConfig.minPlayers;
 
     return (
@@ -246,8 +282,12 @@ export default function RoomPage() {
         <div className="space-y-5">
           <header className="flex items-center justify-between">
             <div>
-              <span className="text-xs text-rame-muted uppercase tracking-wider">Lobby Room</span>
-              <h1 className="text-xl font-bold text-rame-primary">{scenarioConfig.title}</h1>
+              <span className="text-xs text-rame-muted uppercase tracking-wider">
+                Lobby Room
+              </span>
+              <h1 className="text-xl font-bold text-rame-primary">
+                {scenarioConfig.title}
+              </h1>
             </div>
             <button
               onClick={handleLeave}
@@ -274,7 +314,7 @@ export default function RoomPage() {
               </button>
               <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-rame-primary/15 text-rame-secondary">
                 <Sparkles className="w-3 h-3" />
-                <span>AI: {room.narrator_persona.replaceAll('_', ' ')}</span>
+                <span>AI: {room.narrator_persona.replaceAll("_", " ")}</span>
               </div>
             </div>
 
@@ -290,7 +330,8 @@ export default function RoomPage() {
                 Pemain Bergabung
               </span>
               <span>
-                {players.length} / {scenarioConfig.maxPlayers} (Min. {scenarioConfig.minPlayers})
+                {players.length} / {scenarioConfig.maxPlayers} (Min.{" "}
+                {scenarioConfig.minPlayers})
               </span>
             </div>
 
@@ -298,12 +339,19 @@ export default function RoomPage() {
               {players.map((p) => {
                 const isMe = p.id === session.player_id;
                 return (
-                  <div key={p.id} className="px-4 py-3 flex items-center justify-between">
+                  <div
+                    key={p.id}
+                    className="px-4 py-3 flex items-center justify-between"
+                  >
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-rame-success" />
                       <span className="font-medium text-sm">
-                        {p.nickname}{' '}
-                        {isMe && <span className="text-xs text-rame-secondary">(Kamu)</span>}
+                        {p.nickname}{" "}
+                        {isMe && (
+                          <span className="text-xs text-rame-secondary">
+                            (Kamu)
+                          </span>
+                        )}
                       </span>
                     </div>
                     {p.is_host && (
@@ -339,7 +387,7 @@ export default function RoomPage() {
                   <Play className="w-5 h-5" />
                   <span>
                     {canStart
-                      ? 'Mulai Permainan'
+                      ? "Mulai Permainan"
                       : `Butuh ${scenarioConfig.minPlayers - players.length} Pemain Lagi`}
                   </span>
                 </>
@@ -358,7 +406,7 @@ export default function RoomPage() {
   // ===========================================================================
   // TAMPILAN 2: RESULT SCREEN
   // ===========================================================================
-  if (room.status === 'FINISHED' || room.current_phase === 'RESULT') {
+  if (room.status === "FINISHED" || room.current_phase === "RESULT") {
     return (
       <div className="min-h-screen bg-rame-bg text-rame-text p-6 max-w-md mx-auto">
         <ResultScreen
@@ -404,10 +452,51 @@ export default function RoomPage() {
 
         {/* Kotak Narasi AI Game Master */}
         {room.public_narrative && (
-          <div className="bg-rame-card border border-rame-primary/30 rounded-2xl p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rame-secondary">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Game Master ({room.narrator_persona.replaceAll('_', ' ')})</span>
+          <div className="bg-rame-card border border-rame-primary/30 rounded-2xl p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rame-secondary">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  AI Game Master ({room.narrator_persona.replaceAll("_", " ")})
+                </span>
+              </div>
+
+              {ttsSupported && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isSpeaking ? stop() : speak(room.public_narrative!)
+                    }
+                    className="text-[11px] px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-rame-muted hover:text-rame-text cursor-pointer"
+                  >
+                    {isSpeaking ? "Stop" : "Putar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (voiceEnabled) stop();
+                      setVoiceEnabled((v) => !v);
+                    }}
+                    className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                      voiceEnabled
+                        ? "bg-rame-primary/20 border-rame-primary/40 text-rame-primary"
+                        : "bg-white/5 border-white/10 text-rame-muted"
+                    }`}
+                    title={
+                      voiceEnabled
+                        ? "Matikan Suara Otomatis"
+                        : "Aktifkan Suara Otomatis"
+                    }
+                  >
+                    {voiceEnabled ? (
+                      <Volume2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <VolumeX className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
             <p className="text-sm text-rame-text/95 leading-relaxed selectable-text">
               {room.public_narrative}
@@ -421,7 +510,7 @@ export default function RoomPage() {
         )}
 
         {/* Konten Dinamis Berdasarkan Fase */}
-        {room.current_phase === 'NIGHT' && currentPlayer && myRoleDef && (
+        {room.current_phase === "NIGHT" && currentPlayer && myRoleDef && (
           <NightActionPanel
             key={`night-${room.round_number}`}
             roomId={room.id}
@@ -432,17 +521,18 @@ export default function RoomPage() {
           />
         )}
 
-        {room.current_phase === 'DISCUSSION' && (
+        {room.current_phase === "DISCUSSION" && (
           <div className="bg-rame-card border border-white/10 rounded-2xl p-5 text-center space-y-2">
             <MessageSquare className="w-6 h-6 text-rame-primary mx-auto" />
             <h3 className="text-sm font-bold">Diskusi Langsung Dimulai!</h3>
             <p className="text-xs text-rame-muted leading-relaxed">
-              Letakkan HP sejenak, tatap temanmu, dan diskusikan siapa yang mencurigakan sebelum sesi voting dibuka.
+              Letakkan HP sejenak, tatap temanmu, dan diskusikan siapa yang
+              mencurigakan sebelum sesi voting dibuka.
             </p>
           </div>
         )}
 
-        {room.current_phase === 'VOTING' && currentPlayer && (
+        {room.current_phase === "VOTING" && currentPlayer && (
           <VotingBoard
             key={`vote-${room.round_number}`}
             roomId={room.id}
@@ -463,8 +553,8 @@ export default function RoomPage() {
                 key={p.id}
                 className={`text-xs px-2.5 py-1 rounded-lg border ${
                   p.is_alive
-                    ? 'bg-rame-bg/70 border-white/10 text-rame-text'
-                    : 'bg-rame-danger/10 border-rame-danger/20 text-rame-muted line-through'
+                    ? "bg-rame-bg/70 border-white/10 text-rame-text"
+                    : "bg-rame-danger/10 border-rame-danger/20 text-rame-muted line-through"
                 }`}
               >
                 {p.nickname}
