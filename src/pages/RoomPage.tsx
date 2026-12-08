@@ -13,18 +13,19 @@ import {
   ChevronRight,
   Loader2,
   MessageSquare,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { supabase, createSessionClient } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";
 import { usePhaseTimer } from "../hooks/usePhaseTimer";
+import { useNarratorVoice } from "../hooks/useNarratorVoice";
 import { getScenarioConfig } from "../games/the-impostor/roles";
 import SecretRoleCard from "../components/game/SecretRoleCard";
 import NightActionPanel from "../components/game/NightActionPanel";
 import VotingBoard from "../components/game/VotingBoard";
 import ResultScreen from "../components/game/ResultScreen";
 import type { PlayerSecret, PublicPlayer, Room } from "../core/types/game";
-import { Volume2, VolumeX } from "lucide-react";
-import { useNarratorVoice } from "../hooks/useNarratorVoice";
 
 const PHASE_LABELS: Record<string, string> = {
   ROLE_REVEAL: "Pembagian Peran",
@@ -49,10 +50,28 @@ export default function RoomPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
 
   const cleanCode = roomCode.trim().toUpperCase();
   const joinUrl = `${window.location.origin}/join?code=${cleanCode}`;
+  const isHost = Boolean(
+    room && session && room.host_player_id === session.player_id,
+  );
+
   const { formatted: timerText } = usePhaseTimer(room?.phase_ends_at ?? null);
+  const {
+    isSupported: ttsSupported,
+    isSpeaking,
+    speak,
+    stop,
+  } = useNarratorVoice(
+    room?.status === "PLAYING" ? room.public_narrative : null,
+    voiceEnabled,
+  );
+
+  useEffect(() => {
+    if (isHost) setVoiceEnabled(true);
+  }, [isHost]);
 
   const fetchSecrets = useCallback(
     async (roomId: string, status: string) => {
@@ -251,23 +270,6 @@ export default function RoomPage() {
   }
 
   const scenarioConfig = getScenarioConfig(room.scenario);
-  const isHost = room.host_player_id === session.player_id;
-  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (isHost) setVoiceEnabled(true);
-  }, [isHost]);
-
-  const {
-    isSupported: ttsSupported,
-    isSpeaking,
-    speak,
-    stop,
-  } = useNarratorVoice(
-    room?.status === "PLAYING" ? room.public_narrative : null,
-    voiceEnabled,
-  );
-
   const currentPlayer = players.find((p) => p.id === session.player_id);
   const alivePlayers = players.filter((p) => p.is_alive);
 
