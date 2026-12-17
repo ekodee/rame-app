@@ -1,38 +1,22 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { getImpostorMinimumPlayers, getImpostorRoleDistribution } from '../_shared/the-impostor.ts';
+import type { ImpostorRoleId } from '../_shared/the-impostor.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-session-token',
 };
 
-type RoleId = 'maling' | 'kaki_tangan' | 'ketua_kos' | 'satpam' | 'penghuni_kos';
 type Team = 'RESIDENT' | 'CRIMINAL';
 
-const ROLE_TEAMS: Record<RoleId, Team> = {
+const ROLE_TEAMS: Record<ImpostorRoleId, Team> = {
   maling: 'CRIMINAL',
   kaki_tangan: 'CRIMINAL',
   ketua_kos: 'RESIDENT',
   satpam: 'RESIDENT',
   penghuni_kos: 'RESIDENT',
 };
-
-function getDistribution(count: number): RoleId[] {
-  if (count <= 5) return ['maling', 'ketua_kos', 'satpam', 'penghuni_kos', 'penghuni_kos'];
-  if (count <= 7) {
-    const base: RoleId[] = ['maling', 'kaki_tangan', 'ketua_kos', 'satpam'];
-    while (base.length < count) base.push('penghuni_kos');
-    return base;
-  }
-  if (count <= 10) {
-    const base: RoleId[] = ['maling', 'maling', 'kaki_tangan', 'ketua_kos', 'satpam'];
-    while (base.length < count) base.push('penghuni_kos');
-    return base;
-  }
-  const base: RoleId[] = ['maling', 'maling', 'kaki_tangan', 'ketua_kos', 'satpam', 'satpam'];
-  while (base.length < count) base.push('penghuni_kos');
-  return base;
-}
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -92,9 +76,10 @@ serve(async (req) => {
       .eq('room_id', room_id)
       .order('joined_at', { ascending: true });
 
-    if (!players || players.length < 5) {
+    const minimumPlayers = getImpostorMinimumPlayers(room.scenario);
+    if (!players || players.length < minimumPlayers) {
       return new Response(
-        JSON.stringify({ error: 'Minimal 5 pemain diperlukan untuk memulai permainan.' }),
+        JSON.stringify({ error: `Minimal ${minimumPlayers} pemain diperlukan untuk memulai permainan.` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -108,7 +93,7 @@ serve(async (req) => {
       .eq('room_id', room_id);
 
     // 4. Acak & distribusikan role rahasia
-    const roles = shuffle(getDistribution(players.length));
+    const roles = shuffle(getImpostorRoleDistribution(players.length));
     const assigned = players.map((p, idx) => {
       const roleId = roles[idx] ?? 'penghuni_kos';
       return {
@@ -149,7 +134,7 @@ serve(async (req) => {
     const introNarrative =
       room.scenario === 'werewolf'
         ? 'Malam pertama tiba di desa berkabus. Periksa identitas rahasiamu dengan hati-hati—jangan sampai ada yang mengintip.'
-        : 'Suasana Kos-Kosan 404 mendadak mencekam. Cek peran rahasiamu sekarang dan pastikan tidak ada penghuni lain yang mengintip layarmu.';
+        : 'Darurat jemuran di Sigmakos! Kancut raib, jepitannya masih rapi, dan semua penghuni mengaku sudah tidur. Intip peranmu sebelum rapat kos dimulai.';
 
     const { error: roomUpdateErr } = await supabaseAdmin
       .from('rooms')

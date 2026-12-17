@@ -1,9 +1,11 @@
+import { getImpostorMinimumPlayers } from '../../../../supabase/functions/_shared/the-impostor.ts';
 import type { ScenarioConfig } from '../../../core/types/game';
 import { kosKosan404Scenario } from './kos-kosan-404';
 
 export const werewolfScenario: ScenarioConfig = {
   ...kosKosan404Scenario,
   id: 'werewolf',
+  minPlayers: getImpostorMinimumPlayers('werewolf'),
   title: 'Werewolf Klasik',
   subtitle: 'Teror Malam di Desa Terpencil',
   setting: 'Desa Pegunungan Berkabus',

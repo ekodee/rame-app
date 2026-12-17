@@ -1,52 +1,53 @@
-import type { RoleId, ScenarioConfig } from '../../../core/types/game';
+import { getImpostorMinimumPlayers, getImpostorRoleDistribution } from '../../../../supabase/functions/_shared/the-impostor.ts';
+import type { ScenarioConfig } from '../../../core/types/game';
 
 export const kosKosan404Scenario: ScenarioConfig = {
   id: 'kos_kosan_404',
-  title: 'Kos-Kosan 404',
-  subtitle: 'Misteri Pencurian di Balik Pintu Kamar',
-  setting: 'Kos-kosan Modern Indonesia',
-  minPlayers: 5,
+  title: 'Maling Kancut',
+  subtitle: 'Misteri Jemuran Sigmakos',
+  setting: 'Jemuran Bersama Sigmakos',
+  minPlayers: getImpostorMinimumPlayers('kos_kosan_404'),
   maxPlayers: 12,
   estimatedDuration: '15–30 menit',
   storyBackground:
-    'Sebuah kos-kosan terlihat normal seperti biasanya. Namun selama beberapa hari terakhir, barang-barang penghuni raib secara misterius. Ada penghuni yang sering mengendap keluar malam, dan beberapa orang punya alibi yang janggal. Temukan siapa pelakunya sebelum seluruh isi kos dikuras habis.',
+    'Tiap pagi, satu kancut raib dari jemuran Sigmakos. Jepitannya masih utuh dan semua penghuni ngaku sudah tidur. Adu alibi dan cari Maling Kancut sebelum giliran jemuranmu.',
   roles: {
     satpam: {
       id: 'satpam',
       name: 'Satpam Kos',
       team: 'RESIDENT',
-      description: 'Penjaga keamanan kos yang berpatroli setiap malam.',
-      abilityDescription: 'Pilih 1 penghuni setiap malam untuk dijaga agar aman dari incaran Maling.',
+      description: 'Dulu jaga gerbang. Sekarang dapat jadwal ronda jemuran.',
+      abilityDescription: 'Jaga satu penghuni setiap malam agar jemurannya aman dari Maling Kancut.',
       nightAction: 'PROTECT',
       actionPriority: 1,
-      actionPrompt: 'Pilih satu kamar penghuni yang ingin kamu jaga malam ini:',
+      actionPrompt: 'Jemuran siapa yang mau kamu jaga malam ini?',
     },
     maling: {
       id: 'maling',
-      name: 'Maling',
+      name: 'Maling Kancut',
       team: 'CRIMINAL',
-      description: 'Pelaku utama di balik hilangnya barang-barang penghuni kos.',
-      abilityDescription: 'Pilih 1 penghuni setiap malam untuk disatroni dan dieliminasi dari permainan.',
+      description: 'Ahli bikin alibi. Tiap malam mengincar kancut, jepitannya selalu ditinggal.',
+      abilityDescription: 'Pilih satu penghuni setiap malam. Kalau jemurannya tidak dijaga, kancutnya raib dan dia tersingkir.',
       nightAction: 'ATTACK',
       actionPriority: 2,
-      actionPrompt: 'Pilih satu target yang akan kamu bobol malam ini:',
+      actionPrompt: 'Kancut siapa yang mau kamu ambil dari jemuran malam ini?',
     },
     ketua_kos: {
       id: 'ketua_kos',
       name: 'Ketua Kos',
       team: 'RESIDENT',
-      description: 'Pemegang kunci cadangan dan catatan penghuni kos.',
-      abilityDescription: 'Selidiki 1 penghuni setiap malam untuk mengetahui apakah ia berpihak pada Resident atau Criminal.',
+      description: 'Hafal jadwal nyuci semua orang. Giliran jemuran raib, dia yang buka penyelidikan.',
+      abilityDescription: 'Selidiki satu penghuni setiap malam untuk mengetahui apakah dia di kubu Warga atau Pengkhianat.',
       nightAction: 'INVESTIGATE',
       actionPriority: 3,
-      actionPrompt: 'Pilih satu penghuni yang gerak-geriknya ingin kamu selidiki:',
+      actionPrompt: 'Alibi siapa yang mau kamu periksa malam ini?',
     },
     kaki_tangan: {
       id: 'kaki_tangan',
       name: 'Kaki Tangan',
       team: 'CRIMINAL',
-      description: 'Informan dalam yang membantu menutupi jejak Maling.',
-      abilityDescription: 'Mengetahui identitas Maling sejak awal permainan. Tugasmu mengalihkan kecurigaan saat diskusi siang.',
+      description: 'Paling rajin bilang, “Paling juga kebawa angin.”',
+      abilityDescription: 'Kamu tahu siapa Maling Kancut. Bantu dia mengalihkan tuduhan saat diskusi.',
       nightAction: null,
       actionPriority: 99,
     },
@@ -54,28 +55,11 @@ export const kosKosan404Scenario: ScenarioConfig = {
       id: 'penghuni_kos',
       name: 'Penghuni Kos',
       team: 'RESIDENT',
-      description: 'Penghuni biasa yang hanya ingin hidup tenang tanpa kehilangan barang.',
-      abilityDescription: 'Tidak memiliki aksi malam. Gunakan insting, perhatikan alibi, dan berikan suara tepat saat voting.',
+      description: 'Cuma mau nyuci dan jemur dengan tenang. Sekarang harus hafal alibi satu kos.',
+      abilityDescription: 'Saat siang, bongkar alibi yang janggal dan pilih siapa yang paling kamu curigai.',
       nightAction: null,
       actionPriority: 99,
     },
   },
-  getRoleDistribution(playerCount: number): RoleId[] {
-    if (playerCount <= 5) {
-      return ['maling', 'ketua_kos', 'satpam', 'penghuni_kos', 'penghuni_kos'];
-    }
-    if (playerCount <= 7) {
-      const base: RoleId[] = ['maling', 'kaki_tangan', 'ketua_kos', 'satpam'];
-      while (base.length < playerCount) base.push('penghuni_kos');
-      return base;
-    }
-    if (playerCount <= 10) {
-      const base: RoleId[] = ['maling', 'maling', 'kaki_tangan', 'ketua_kos', 'satpam'];
-      while (base.length < playerCount) base.push('penghuni_kos');
-      return base;
-    }
-    const base: RoleId[] = ['maling', 'maling', 'kaki_tangan', 'ketua_kos', 'satpam', 'satpam'];
-    while (base.length < playerCount) base.push('penghuni_kos');
-    return base;
-  },
+  getRoleDistribution: getImpostorRoleDistribution,
 };

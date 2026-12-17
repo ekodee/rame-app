@@ -16,7 +16,7 @@ function buildFallbackNarrative(
   if (phase === 'NIGHT') {
     return isWerewolf
       ? 'Kabut malam menyelimuti desa. Seluruh warga menutup pintu rapat-rapat, sementara bayangan mengintai dalam gelap.'
-      : 'Lampu lorong Kos-Kosan 404 dipadamkan. Semua penghuni masuk kamar masing-masing, namun langkah kaki pelan terdengar di balik pintu.';
+      : 'Lampu lorong padam. Satu kos pura-pura tidur, sementara jemuran masih penuh. Yang punya tugas malam, cek HP masing-masing.';
   }
 
   if (phase === 'MORNING') {
@@ -25,31 +25,37 @@ function buildFallbackNarrative(
     if (victimName) {
       return isWerewolf
         ? `Matahari terbit dengan kabar duka. Warga menemukan jejak serangan di rumah ${victimName}—ia telah menjadi korban malam ini.`
-        : `Pagi tiba dengan keributan di ruang tengah! Kamar ${victimName} telah dibobol dan ia terpaksa angkat kaki dari kos.`;
+        : `Kancut ${victimName} raib dari jemuran. Jepitannya masih rapi, tapi ${victimName} tersingkir dari permainan.`;
     }
     if (wasSaved) {
       return isWerewolf
         ? 'Sempat terdengar auman di tengah malam, namun perlindungan Bodyguard berhasil menggagalkan serangan! Tidak ada korban jiwa.'
-        : 'Terdengar suara gembok dicongkel semalam, tapi patroli Satpam berhasil menggagalkan aksi Maling! Semua penghuni selamat.';
+        : 'Patroli Satpam sukses menggagalkan aksi Maling Kancut. Jemuran aman dan semua penghuni masih ikut main.';
     }
     return isWerewolf
       ? 'Malam berlalu dengan tenang tanpa serangan. Seluruh warga desa masih lengkap pagi ini.'
-      : 'Malam berlalu tanpa ada barang yang hilang. Namun kecurigaan di antara penghuni kos justru makin memanas.';
+      : 'Jemuran pagi ini masih lengkap. Tumben, rapat kos bisa mulai tanpa ada yang teriak dari lorong.';
   }
 
   if (phase === 'DISCUSSION') {
-    return 'Waktunya berdiskusi secara langsung! Saling tanya alibi masing-masing dan temukan siapa yang berbohong sebelum waktu habis.';
+    return isWerewolf
+      ? 'Waktunya berdiskusi secara langsung! Saling tanya alibi masing-masing dan temukan siapa yang berbohong sebelum waktu habis.'
+      : 'Rapat darurat jemuran dimulai. Saling tanya siapa yang semalam lewat lorong dan apa alasannya.';
   }
 
   if (phase === 'VOTING') {
-    return 'Diskusi selesai. Saatnya menentukan pilihanmu lewat layar HP—siapa yang paling mencurigakan?';
+    return isWerewolf
+      ? 'Diskusi selesai. Saatnya menentukan pilihanmu lewat layar HP—siapa yang paling mencurigakan?'
+      : 'Rapat kos selesai. Pilih penghuni yang kamu curigai sebagai Maling Kancut, atau lewati voting.';
   }
 
   if (phase === 'RESOLUTION') {
     const eliminatedName = summary.eliminated_nickname as string | undefined;
     const isTie = Boolean(summary.is_tie);
     if (eliminatedName) {
-      return `Keputusan bulat telah diambil! Mayoritas suara sepakat untuk mengeliminasi ${eliminatedName} dari permainan.`;
+      return isWerewolf
+        ? `Keputusan bulat telah diambil! Mayoritas suara sepakat untuk mengeliminasi ${eliminatedName} dari permainan.`
+        : `Hasil voting kos sudah keluar. ${eliminatedName} tersingkir dan mulai sekarang cuma bisa menyimak rapat jemuran.`;
     }
     if (isTie) {
       return 'Suara terbelah imbang! Tidak ada kesepakatan yang tercapai, sehingga tidak ada pemain yang dieliminasi hari ini.';
@@ -58,6 +64,11 @@ function buildFallbackNarrative(
   }
 
   if (phase === 'RESULT') {
+    if (!isWerewolf) {
+      return summary.winning_team === 'RESIDENT'
+        ? 'Warga kos menang! Akhirnya bisa jemur kancut dengan tenang. Cek siapa saja yang tadi paling jago ngarang alibi.'
+        : 'Kubu Maling Kancut menang! Rapat kos bubar dan identitas para pemain akhirnya terbongkar.';
+    }
     const winner = summary.winning_team === 'RESIDENT' ? 'Tim Penghuni (Resident)' : 'Tim Pelaku (Criminal)';
     return `Permainan berakhir! ${winner} keluar sebagai pemenang. Lihat identitas asli seluruh pemain di bawah ini.`;
   }
