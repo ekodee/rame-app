@@ -36,7 +36,7 @@ serve(async (req) => {
     const settingText =
       scenario === 'werewolf'
         ? 'Desa pegunungan berkabus (tema Werewolf klasik)'
-        : 'Kos-kosan modern di Indonesia bernama Kos-Kosan 404 (kasus pencurian misterius)';
+        : 'Maling Kancut, komedi misteri di jemuran bersama Sigmakos. Dalam cerita, korban malam tersingkir karena kancutnya hilang dari jemuran. Olok-olok situasi dan alibinya, tanpa lelucon seksual atau komentar tentang tubuh pemain.';
 
     const userPrompt = `
 Konteks Permainan:
@@ -48,7 +48,7 @@ Konteks Permainan:
 Aturan Ketat:
 1. Tulis narasi dalam Bahasa Indonesia yang natural untuk dibacakan keras-keras di tongkrongan.
 2. Maksimal 2 sampai 3 kalimat singkat saja (padat, punchy, tidak bertele-tele).
-3. DILARANG membocorkan siapa pelaku/Maling/Werewolf atau peran rahasia pemain yang masih hidup.
+3. DILARANG membocorkan siapa pelaku atau peran rahasia pemain yang masih hidup.
 4. Jika ada victim_nickname (pada fase MORNING), sebutkan namanya sebagai korban. Jika was_saved bernilai true, ceritakan bahwa target berhasil diselamatkan penjaga.
 5. Jika ada eliminated_nickname (pada fase RESOLUTION), sebutkan namanya yang tereliminasi hasil voting.
 6. Langsung tulis teks narasinya saja tanpa tanda kutip atau pembuka.

@@ -1,34 +1,48 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Sparkles, Users, Loader2, Crown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../hooks/useSession';
-import type { NarratorPersona, ScenarioId } from '../core/types/game';
+import { kosKosan404Scenario } from '../games/the-impostor/scenarios/kos-kosan-404';
 
-const PERSONAS: { id: NarratorPersona; label: string; desc: string }[] = [
-  { id: 'THE_HOST', label: 'The Host', desc: 'Serius, misterius, dan dramatis' },
-  { id: 'SI_PALING_TAHU', label: 'Si Paling Tahu', desc: 'Sarkastik, jenaka, suka menyindir' },
-  { id: 'DETEKTIF', label: 'Detektif', desc: 'Analitis, tenang, fokus kronologi' },
-  { id: 'CHAOS', label: 'Chaos', desc: 'Absurd, heboh, gaya tongkrongan' },
+const SCENARIO_OPTIONS = [
+  {
+    id: kosKosan404Scenario.id,
+    title: kosKosan404Scenario.title,
+    tag: `Komedi Deduksi · ${kosKosan404Scenario.minPlayers}–${kosKosan404Scenario.maxPlayers} Pemain`,
+    desc: kosKosan404Scenario.subtitle,
+  },
+  {
+    id: 'werewolf',
+    title: 'Werewolf Desa Kabut',
+    tag: 'Deduksi Klasik · 5–12 Pemain',
+    desc: 'Temukan serigala berwujud manusia sebelum fajar terakhir.',
+  },
+];
+
+const PERSONA_OPTIONS = [
+  { id: 'THE_HOST', label: 'The Host', desc: 'Tegang & dramatis' },
+  { id: 'SI_PALING_TAHU', label: 'Si Paling Tahu', desc: 'Sarkas & menyindir' },
+  { id: 'DETEKTIF', label: 'Detektif', desc: 'Analitis & investigatif' },
+  { id: 'CHAOS', label: 'Chaos', desc: 'Absurd & penuh komedi' },
 ];
 
 export default function CreateRoomPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { saveSession } = useSession();
 
   const [nickname, setNickname] = useState('');
-  const [scenario, setScenario] = useState<ScenarioId>('kos_kosan_404');
-  const [persona, setPersona] = useState<NarratorPersona>('THE_HOST');
+  const [scenario, setScenario] = useState(
+    () => SCENARIO_OPTIONS.find(({ id }) => id === searchParams.get('scenario'))?.id ?? kosKosan404Scenario.id,
+  );
+  const [persona, setPersona] = useState('THE_HOST');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (nickname.trim().length < 2) {
-      setError('Nickname minimal 2 karakter.');
-      return;
-    }
-
+    if (!nickname.trim()) return;
     setLoading(true);
     setError(null);
 
@@ -48,7 +62,7 @@ export default function CreateRoomPage() {
         room_code: data.room.room_code,
         player_id: data.player.id,
         session_token: data.session_token,
-        nickname: data.player.nickname,
+        nickname: nickname.trim(),
       });
 
       navigate(`/room/${data.room.room_code}`);
@@ -60,117 +74,132 @@ export default function CreateRoomPage() {
   }
 
   return (
-    <div className="min-h-screen bg-rame-bg text-rame-text p-6 max-w-md mx-auto flex flex-col">
-      <button
-        onClick={() => navigate('/')}
-        className="min-h-[44px] inline-flex items-center gap-2 text-sm text-rame-muted hover:text-rame-text w-fit cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Kembali</span>
-      </button>
+    <div className="min-h-screen bg-atmospheric text-rame-text px-5 py-8 flex flex-col justify-between max-w-lg mx-auto">
+      <div className="space-y-6">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between">
+          <Link
+            to="/"
+            className="min-h-[44px] px-3.5 rounded-xl glass-panel hover:bg-white/10 inline-flex items-center gap-2 text-xs font-semibold text-rame-muted hover:text-white transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Beranda</span>
+          </Link>
 
-      <div className="mt-4 mb-6">
-        <h1 className="text-2xl font-bold">Buat Room Baru</h1>
-        <p className="text-sm text-rame-muted mt-1">
-          Atur skenario dan gaya narator AI untuk tongkronganmu.
-        </p>
+          <span className="font-display text-2xl tracking-wider text-white">
+            RAME<span className="text-amber-400">.</span>
+          </span>
+        </header>
+
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.2em] uppercase text-amber-300">
+            <Crown className="w-3.5 h-3.5" />
+            <span>HOST SETUP</span>
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl tracking-wide text-white leading-none">
+            BUAT ROOM BARU
+          </h1>
+          <p className="text-xs text-rame-muted">
+            Atur skenario dan gaya bicara AI Game Master sebelum membagikan kode ke temanmu.
+          </p>
+        </div>
+
+        <form onSubmit={handleCreate} className="space-y-5">
+          {/* Input Nickname */}
+          <div className="glass-panel rounded-2xl p-4 space-y-2">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-rame-secondary">
+              Nama Panggilan Kamu (Host)
+            </label>
+            <input
+              type="text"
+              maxLength={18}
+              required
+              placeholder="Contoh: Safii"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              className="w-full min-h-[48px] px-4 rounded-xl bg-black/50 border border-white/10 focus:border-amber-400/70 focus:outline-none text-sm font-semibold text-white placeholder:text-rame-muted/50"
+            />
+          </div>
+
+          {/* Pilihan Skenario */}
+          <div className="space-y-2.5">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rame-secondary">
+              <Users className="w-3.5 h-3.5 text-amber-400" />
+              <span>Pilih Skenario</span>
+            </label>
+            <div className="grid grid-cols-1 gap-2.5">
+              {SCENARIO_OPTIONS.map((item) => {
+                const active = scenario === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setScenario(item.id)}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                      active
+                        ? 'bg-violet-950/50 border-amber-400/70 shadow-[0_0_25px_-8px_rgba(245,158,11,0.4)]'
+                        : 'glass-panel border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-display text-2xl tracking-wide text-white">
+                        {item.title}
+                      </span>
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-black/50 text-amber-300 border border-white/10">
+                        {item.tag}
+                      </span>
+                    </div>
+                    <p className="text-xs text-rame-muted mt-1">{item.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Pilihan Persona AI */}
+          <div className="space-y-2.5">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rame-secondary">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>Karakter AI Narator</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {PERSONA_OPTIONS.map((p) => {
+                const active = persona === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPersona(p.id)}
+                    className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                      active
+                        ? 'bg-rame-primary/20 border-rame-primary text-white'
+                        : 'glass-panel border-white/10 text-rame-muted hover:text-white'
+                    }`}
+                  >
+                    <span className="block text-xs font-extrabold text-white">{p.label}</span>
+                    <span className="block text-[11px] text-rame-muted mt-0.5">{p.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-rame-danger/15 border border-rame-danger/30 text-xs text-rame-danger">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || !nickname.trim()}
+            className="w-full min-h-[54px] rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-50 text-[#120E1A] font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_8px_30px_-6px_rgba(245,158,11,0.5)] transition cursor-pointer"
+          >
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Buka Lobby Room'}
+          </button>
+        </form>
       </div>
-
-      <form onSubmit={handleCreate} className="space-y-6 flex-1">
-        <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-rame-muted">
-            Nickname Kamu (Host)
-          </label>
-          <input
-            type="text"
-            maxLength={16}
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            placeholder="Contoh: BangSafii"
-            className="w-full min-h-[48px] bg-rame-card border border-white/10 rounded-xl px-4 text-rame-text placeholder:text-rame-muted/50 focus:outline-none focus:border-rame-primary"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-rame-muted">
-            Pilih Skenario (The Impostor)
-          </label>
-          <div className="grid grid-cols-1 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setScenario('kos_kosan_404')}
-              className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                scenario === 'kos_kosan_404'
-                  ? 'bg-rame-primary/15 border-rame-primary'
-                  : 'bg-rame-card border-white/10 hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm">Kos-Kosan 404</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-rame-primary/20 text-rame-secondary">
-                  Populer
-                </span>
-              </div>
-              <p className="text-xs text-rame-muted mt-1">
-                Temukan Maling & Kaki Tangan sebelum barang seluruh penghuni kos habis.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setScenario('werewolf')}
-              className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                scenario === 'werewolf'
-                  ? 'bg-rame-primary/15 border-rame-primary'
-                  : 'bg-rame-card border-white/10 hover:border-white/20'
-              }`}
-            >
-              <span className="font-bold text-sm block">Werewolf Klasik</span>
-              <p className="text-xs text-rame-muted mt-1">
-                Teror malam di desa berkabus. Warga vs Werewolf & Minion.
-              </p>
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-rame-muted flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-rame-secondary" />
-            <span>Kepribadian AI Game Master</span>
-          </label>
-          <div className="grid grid-cols-2 gap-2.5">
-            {PERSONAS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPersona(p.id)}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                  persona === p.id
-                    ? 'bg-rame-primary/15 border-rame-primary'
-                    : 'bg-rame-card border-white/10 hover:border-white/20'
-                }`}
-              >
-                <p className="font-semibold text-xs">{p.label}</p>
-                <p className="text-[11px] text-rame-muted mt-0.5 leading-snug">{p.desc}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3 rounded-xl bg-rame-danger/15 border border-rame-danger/30 text-xs text-rame-danger">
-            {error}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full min-h-[52px] bg-rame-primary hover:bg-rame-primary/90 disabled:opacity-50 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
-        >
-          {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Buat Room Sekarang'}
-        </button>
-      </form>
     </div>
   );
 }
